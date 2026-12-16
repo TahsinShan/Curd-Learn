@@ -1,5 +1,5 @@
 import "bootstrap/dist/css/bootstrap.min.css";
-import Metadata
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Curd-learn App",
