@@ -1,69 +1,236 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState, FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
+import toast, { Toaster } from "react-hot-toast";
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
+
+interface Student {
+  id?: number;
+  name: string;
+  email: string;
+  phone_number: string;
+  gender: string;
+}
 
 export default function Home() {
+  const [students, setStudents] = useState<Student[]>([]);
+
+  const [form, setForm] = useState<Student>({
+    name: "",
+    email: "",
+    phone_number: "",
+    gender: "male",
+  });
+
+  const [editId, setEditId] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  // handleFormSubmit
+  async function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (editId) {
+      // Update existing student
+      const { error } = await supabase
+        .from("students")
+        .update({
+          name: form.name,
+          email: form.email,
+          phone_number: form.phone_number,
+          gender: form.gender,
+        })
+        .eq("id", editId);
+
+      if (error) {
+        toast.error(`Failed to update: ${error.message}`);
+      } else {
+        toast.success("Student updated successfully");
+        setEditId(null);
+        fetchStudents();
+      }
+    } else {
+      // Insert new student
+      const { error } = await supabase.from("students").insert([form]);
+
+      if (error) {
+        toast.error(`Failed to create: ${error.message}`);
+      } else {
+        toast.success("Student added successfully");
+        fetchStudents();
+      }
+    }
+
+    setForm({
+      name: "",
+      email: "",
+      phone_number: "",
+      gender: "male",
+    });
+  }
+
+  //fetch data
+  async function fetchStudents() {
+    const fetchData = await supabase.from("students").select("*");
+
+    if (fetchData.error) {
+      toast.error("Failed to fetch ${fetchData.error.message}");
+    } else {
+      console.log(fetchData.data);
+      setStudents(fetchData.data || []);
+    }
+  }
+
+  // handleEdit
+  async function handleEdit(student: Student) {
+    setForm(student);
+    setEditId(student.id ?? null);
+    fetchStudents();
+  }
+
+  // handleDelete
+
+  async function handleDelete(student: Student) {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: `You want to delete ${student.name}?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, delete it!",
+    });
+
+    if (result.isConfirmed) {
+      const { error } = await supabase
+        .from("students")
+        .delete()
+        .eq("id", student.id);
+
+      if (error) {
+        toast.error(`Failed to delete: ${error.message}`);
+      } else {
+        toast.success("Student deleted successfully");
+        fetchStudents();
+      }
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <div className="container my-5">
+        <Toaster />
+        <h3 className="mb-4">Student Management App</h3>
+        <div className="row">
+          <div className="col-md-4">
+            {/* Left Column */}
+            <div className="card mb-4">
+              <div className="card-body">
+                <form onSubmit={handleFormSubmit}>
+                  <div className="mb-3">
+                    <label className="form-label">Name</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={form.name}
+                      onChange={(e) =>
+                        setForm({ ...form, name: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label">Email</label>
+                    <input
+                      type="email"
+                      className="form-control"
+                      value={form.email}
+                      onChange={(e) =>
+                        setForm({ ...form, email: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label">Phone Number</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={form.phone_number}
+                      onChange={(e) =>
+                        setForm({ ...form, phone_number: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="mb-3">
+                    <label className="form-label">Gender</label>
+                    <select
+                      className="form-select"
+                      value={form.gender}
+                      onChange={(e) =>
+                        setForm({ ...form, gender: e.target.value })
+                      }
+                    >
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+
+                  <button className="btn btn-primary w-100">
+                    {editId ? "Update" : "Add"} Student
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {/* Right Column */}
+          <div className="col-md-8">
+            <div className="table-responsive">
+              <table className="table table-bordered">
+                <thead className="table-light">
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone Number</th>
+                    <th>Gender</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((student) => (
+                    <tr key={student.id}>
+                      <td>{student.name}</td>
+                      <td>{student.email}</td>
+                      <td>{student.phone_number}</td>
+                      <td>{student.gender}</td>
+                      <td>
+                        <button
+                          className="btn btn-warning btn-sm me-2"
+                          onClick={() => handleEdit(student)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          className="btn btn-danger btn-sm me-2"
+                          onClick={() => handleDelete(student)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </>
   );
 }

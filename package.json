@@ -9,9 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "bootstrap": "^5.3.9",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hot-toast": "^2.6.1",
+    "sweetalert2": "^11.26.28"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
